@@ -43,9 +43,18 @@ var q = new URLSearchParams(location.hash.slice(1)), t = (q.get('t') || '').repl
 var CHIAVE = 'ahp_t';
 function ricorda(v) { try { if (v) localStorage.setItem(CHIAVE, v); else localStorage.removeItem(CHIAVE); } catch (e) { } }
 function ricordata() { try { return (localStorage.getItem(CHIAVE) || '').replace(/[^\w-]/g, ''); } catch (e) { return ''; } }
+// risponde solo a chi sta DENTRO il nostro riquadro (le app Google ne mettono uno nell'altro) e solo se
+// questa pagina non è a sua volta chiusa dentro un altro sito: «viene da Google» non basta (07/12/2026)
+function dalRiquadro(w) {
+  if (window !== window.top) return false;
+  var r = document.querySelector('#quadro iframe'), mio = r && r.contentWindow;
+  for (var i = 0; mio && w && i < 10; i++) { if (w === mio) return true; if (w === w.parent) break; w = w.parent; }
+  return false;
+}
 window.addEventListener('message', function (ev) {
   var h; try { h = new URL(ev.origin).hostname; } catch (e) { return; }
   if (!/(^|\.)googleusercontent\.com$/.test(h)) return;
+  if (!dalRiquadro(ev.source)) return;
   var d = ev.data || {};
   if (d.tipo === 'ahp-token' && /^[\w-]{20,80}$/.test(d.t)) { ricorda(d.t); history.replaceState(null, '', '#t=' + d.t + '&go=1'); }
   if (d.tipo === 'ahp-token-via') { ricorda(''); history.replaceState(null, '', '#go=1'); }
